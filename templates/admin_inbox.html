@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Printing AI Agent · Admin Inbox</title>
+<style>
+:root{
+  --bg:#07111f;--sidebar:#0b1626;--panel:#101c2d;--panel2:#162438;--line:#24344b;
+  --text:#f7fafc;--muted:#91a2b8;--soft:#cbd5e1;--green:#10a37f;--green2:#08745d;
+  --blue:#2f6fed;--amber:#d8891c;--red:#d84b4b;--red2:#4a1518;--bubble:#1b2a3d;
+  --shadow:0 18px 55px rgba(0,0,0,.28)
+}
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0}
+body{font-family:Inter,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--text);overflow:hidden}
+button,input,textarea{font:inherit}
+button{border:0;cursor:pointer}
+button:disabled{opacity:.48;cursor:not-allowed}
+.app{height:100dvh;min-height:0;display:grid;grid-template-columns:360px minmax(0,1fr);overflow:hidden}
+.sidebar{min-height:0;min-width:0;background:var(--sidebar);border-right:1px solid var(--line);display:grid;grid-template-rows:auto auto auto minmax(0,1fr);overflow:hidden}
+.brand{height:68px;padding:12px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand-copy{min-width:0}.brand h1{font-size:18px;margin:0}.brand p{margin:3px 0 0;font-size:11px;color:var(--muted)}
+.live{font-size:11px;color:#8ff0cf;border:1px solid rgba(16,163,127,.45);background:rgba(16,163,127,.11);padding:5px 8px;border-radius:999px;white-space:nowrap}
+.stats{padding:10px 12px 6px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 5px;text-align:center;color:var(--soft);cursor:pointer}
+.stat:hover{border-color:#3c5270}.stat strong{display:block;font-size:15px;color:var(--text)}.stat span{display:block;font-size:9px;margin-top:2px;color:var(--muted)}
+.tools{padding:6px 12px 10px;border-bottom:1px solid var(--line)}
+.search{position:relative}.search input{width:100%;height:40px;border:1px solid #31445f;background:#0e1b2c;color:var(--text);border-radius:10px;padding:0 12px;outline:none}.search input:focus{border-color:#5477aa}
+.filters{display:flex;gap:6px;margin-top:8px;overflow:auto;padding-bottom:1px}.filter{white-space:nowrap;background:#132238;color:var(--muted);border:1px solid #263a57;padding:6px 9px;border-radius:999px;font-size:11px}.filter.active{background:#27466f;color:#fff;border-color:#416ca5}
+.issue-button{margin-top:8px;width:100%;display:none;align-items:center;justify-content:space-between;background:#28151b;color:#f4b7bd;border:1px solid #60303a;padding:8px 10px;border-radius:9px;font-size:11px}
+.conversation-list{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.conversation{padding:12px 14px;border-bottom:1px solid rgba(36,52,75,.72);cursor:pointer;transition:.12s;background:transparent}
+.conversation:hover{background:#102038}.conversation.active{background:#172b44;box-shadow:inset 3px 0 0 var(--green)}
+.conv-top{display:flex;align-items:center;justify-content:space-between;gap:10px}.conv-name{font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:ltr}.conv-time{font-size:9px;color:var(--muted);white-space:nowrap}.conv-preview{margin-top:6px;color:#9fb0c5;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:auto}.chips{display:flex;gap:4px;margin-top:7px;flex-wrap:wrap}.chip{font-size:9px;padding:3px 6px;border-radius:999px;background:#283950;color:#dbe7f3}.chip.ai{background:#0c5a49}.chip.human{background:#7a4a0f}.chip.pending{background:#7c252c}.chip.unread{background:#255bbb}
+.main{height:100dvh;min-height:0;min-width:0;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;background:#091421;overflow:hidden}
+.chat-header{min-height:68px;padding:10px 16px;background:#0f1b2c;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:14px;z-index:2}
+.identity{display:flex;align-items:center;gap:11px;min-width:0}.avatar{width:40px;height:40px;border-radius:50%;background:#28425f;display:grid;place-items:center;font-weight:800;flex:0 0 auto}.identity-copy{min-width:0}.identity-copy h2{margin:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:ltr}.identity-copy .sub{font-size:11px;color:var(--muted);margin-top:3px;display:flex;gap:8px;flex-wrap:wrap}.state-dot{display:inline-flex;align-items:center;gap:5px}.state-dot:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--green)}.state-dot.human:before{background:var(--amber)}
+.header-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end}.btn{height:36px;border-radius:9px;padding:0 12px;font-weight:700;font-size:12px;color:white;background:#293a50;display:inline-flex;align-items:center;justify-content:center;gap:6px}.btn:hover{filter:brightness(1.08)}.btn.primary{background:var(--blue)}.btn.success{background:var(--green2)}.btn.warning{background:#b56c10}.btn.danger{background:#8d3037}.btn.ghost{background:#17263a;border:1px solid #31445f;color:#d9e5f2}.btn.small{height:30px;padding:0 9px;font-size:10px}.mobile-back{display:none}
+.pending-panel{display:none;background:#261418;border-bottom:1px solid #5c2a31;max-height:210px;overflow:hidden}.pending-panel.open{display:grid;grid-template-rows:auto minmax(0,1fr)}
+.pending-head{height:40px;padding:0 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;color:#ffd4d7}.pending-title{font-size:12px;font-weight:800}.pending-list{overflow-y:auto;padding:0 12px 10px;display:grid;gap:7px}.pending-card{background:#351b20;border:1px solid #633039;border-radius:10px;padding:9px 10px}.pending-q{font-size:12px;line-height:1.45;direction:auto}.pending-source{margin-top:4px;color:#d5a8ad;font-size:10px;direction:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pending-actions{display:flex;gap:6px;margin-top:8px;justify-content:flex-end}
+.messages-wrap{position:relative;min-height:0;overflow:hidden}.messages{height:100%;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:18px 22px 118px;scrollbar-gutter:stable;scroll-behavior:smooth}.empty{height:100%;display:grid;place-items:center;color:#6f829a;text-align:center;padding:30px}.day{display:flex;justify-content:center;margin:15px 0 10px}.day span{font-size:10px;color:#96a7bb;background:#132237;border:1px solid #26394f;padding:4px 8px;border-radius:999px}
+.message-row{display:flex;margin:6px 0}.message-row.incoming{justify-content:flex-start}.message-row.outgoing{justify-content:flex-end}.message{max-width:min(72%,780px);border-radius:14px;padding:10px 12px;box-shadow:0 4px 15px rgba(0,0,0,.08)}.message-row.incoming .message{background:var(--bubble);border-bottom-left-radius:4px}.message-row.outgoing .message{background:#0b6b55;border-bottom-right-radius:4px}.message-row.outgoing.admin .message{background:#28528a}.message-body{white-space:pre-wrap;line-height:1.5;font-size:13px;direction:auto}.msg-meta{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-top:6px;color:rgba(234,244,255,.62);font-size:9px}.msg-meta .failed{color:#ffb0b5}.attachment{margin-top:8px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:8px}.attachment a{color:#c7dcff;text-decoration:none;font-size:11px}.attachment img{display:block;max-width:min(420px,100%);max-height:320px;border-radius:8px;margin-top:7px}.attachment audio{width:min(360px,100%);margin-top:7px}.transcript{margin-top:7px;color:#d7e5f3;font-size:11px;line-height:1.45;border-top:1px solid rgba(255,255,255,.1);padding-top:7px;direction:auto}.jump-latest{position:absolute;right:18px;bottom:14px;display:none;border-radius:999px;background:#203650;color:#fff;border:1px solid #365778;padding:8px 11px;font-size:11px;box-shadow:var(--shadow)}
+.composer{position:fixed;left:360px;right:0;bottom:0;width:auto;background:#0f1b2c;border-top:1px solid var(--line);padding:9px 12px 11px;z-index:30;box-shadow:0 -8px 30px rgba(0,0,0,.22)}.reply-mode{display:none;align-items:center;justify-content:space-between;gap:10px;background:#2c191e;border:1px solid #5e3038;border-radius:9px;padding:7px 9px;margin-bottom:7px;color:#ffcdd2;font-size:11px}.reply-mode.active{display:flex}.compose-line{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:end}.attach-label{min-width:68px;height:42px;padding:0 10px;border-radius:10px;background:#1b2b40;border:1px solid #30465f;display:flex;align-items:center;justify-content:center;gap:5px;cursor:pointer;font-weight:800;font-size:11px;white-space:nowrap}.attach-label input{display:none}.composer textarea{width:100%;height:42px;min-height:42px;max-height:140px;resize:none;overflow-y:auto;background:#17263a;color:white;border:1px solid #30445e;border-radius:12px;padding:10px 12px;outline:none;line-height:1.4}.composer textarea:focus{border-color:#4b75a8}.send{height:42px;min-width:74px;border-radius:10px;background:var(--green);color:white;font-weight:800;padding:0 14px}.send.pending{background:var(--red)}
+.compose-tools{min-height:26px;margin-top:6px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}.tool{background:transparent;color:#aabbd0;padding:4px 7px;font-size:10px;border-radius:6px}.tool:hover{background:#18283d;color:#fff}.file-pill{display:none;max-width:360px;background:#1b2b40;border:1px solid #30445e;border-radius:999px;padding:5px 9px;font-size:10px;color:#c9d6e5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.file-pill.show{display:inline-block}.caption{display:none;height:30px;min-width:240px;flex:1;background:#16253a;color:white;border:1px solid #30445e;border-radius:8px;padding:0 9px;font-size:10px}.caption.show{display:block}.composer-note{margin-left:auto;color:#6f8299;font-size:9px}
+.toast{position:fixed;right:18px;bottom:18px;z-index:50;display:none;background:#101e30;color:#fff;border:1px solid #38516e;padding:10px 13px;border-radius:10px;box-shadow:var(--shadow);font-size:12px;max-width:min(420px,90vw)}
+.modal{position:fixed;inset:0;background:rgba(2,8,18,.72);z-index:60;display:none;align-items:center;justify-content:center;padding:20px}.modal.open{display:flex}.modal-card{width:min(720px,96vw);max-height:82vh;overflow:auto;background:#101d2e;border:1px solid #30445e;border-radius:14px;box-shadow:var(--shadow)}.modal-head{position:sticky;top:0;background:#101d2e;border-bottom:1px solid #2b3d54;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;z-index:2}.modal-head h3{margin:0;font-size:14px}.modal-body{padding:12px 14px}.issue-section{margin-bottom:16px}.issue-section h4{font-size:12px;color:#d5e1ee;margin:0 0 8px}.issue-row{padding:10px;border-radius:10px;background:#182638;border:1px solid #2b3e55;margin:7px 0;color:#d4deea;word-break:break-word}.issue-top{display:flex;align-items:center;justify-content:space-between;gap:10px}.issue-title{font-size:11px;font-weight:800}.issue-meta{font-size:9px;color:#90a3b9;margin-top:5px;white-space:pre-wrap;direction:auto}.issue-actions{display:flex;gap:6px;margin-top:9px;justify-content:flex-end;flex-wrap:wrap}.modal-head-actions{display:flex;gap:6px;align-items:center}
+@media(max-width:900px){
+  .app{grid-template-columns:1fr}.sidebar,.main{position:absolute;inset:0}.sidebar{z-index:10}.main{z-index:9}.app.chat-open .sidebar{display:none}.app.chat-open .main{z-index:11}.mobile-back{display:inline-flex}.message{max-width:88%}.chat-header{padding:8px 10px}.messages{padding:14px 10px 118px}.header-actions .btn.ghost.whatsapp-link{display:none}.composer{left:0;right:0;padding-bottom:max(9px,env(safe-area-inset-bottom))}.app:not(.chat-open) .composer{display:none}
+}
+@media(max-width:540px){.stats{grid-template-columns:repeat(4,1fr)}.stat{padding:7px 3px}.stat span{font-size:8px}.header-actions{gap:4px}.btn{height:32px;padding:0 8px;font-size:10px}.avatar{display:none}.compose-line{grid-template-columns:auto minmax(0,1fr) auto}.send{min-width:54px;padding:0 10px}.caption{min-width:100%;order:4}.composer-note{display:none}}
+</style>
+</head>
+<body>
+<div id="app" class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-copy"><h1>Printing AI Agent</h1><p>Admin Inbox</p></div>
+      <span class="live">LIVE</span>
+    </div>
+    <div class="stats">
+      <button class="stat" data-filter="all"><strong id="statConversations">0</strong><span>المحادثات</span></button>
+      <button class="stat" data-filter="unread"><strong id="statUnread">0</strong><span>غير مقروء</span></button>
+      <button class="stat" data-filter="human"><strong id="statHuman">0</strong><span>يدوي</span></button>
+      <button class="stat" data-filter="pending"><strong id="statPending">0</strong><span>معلّق</span></button>
+    </div>
+    <div class="tools">
+      <div class="search"><input id="search" autocomplete="off" placeholder="ابحث بالاسم، الرقم أو الرسالة..." /></div>
+      <div class="filters">
+        <button class="filter active" data-filter="all">الكل</button>
+        <button class="filter" data-filter="unread">غير مقروء</button>
+        <button class="filter" data-filter="pending">معلّق</button>
+        <button class="filter" data-filter="human">تدخل بشري</button>
+      </div>
+      <button id="issueButton" class="issue-button" onclick="openIssues()"><span id="issueText">مشاكل تشغيل</span><span>عرض</span></button>
+    </div>
+    <div id="conversationList" class="conversation-list"></div>
+  </aside>
+
+  <main class="main">
+    <header class="chat-header">
+      <div class="identity">
+        <button class="btn ghost mobile-back" onclick="closeMobileChat()">رجوع</button>
+        <div class="avatar" id="avatar">LP</div>
+        <div class="identity-copy">
+          <h2 id="currentCustomer">اختر محادثة</h2>
+          <div class="sub"><span id="customerPhone"></span><span id="conversationState" class="state-dot"></span></div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="whatsappButton" class="btn ghost whatsapp-link" onclick="openWhatsApp()" disabled>فتح واتساب</button>
+        <button id="stateButton" class="btn warning" onclick="toggleState()" disabled>Take Over</button>
+      </div>
+    </header>
+
+    <section id="pendingPanel" class="pending-panel">
+      <div class="pending-head">
+        <div class="pending-title" id="pendingTitle">طلبات تحتاج قرار</div>
+        <div style="display:flex;gap:6px"><button id="dismissAllBtn" class="btn danger small" onclick="dismissAllPending()">إغلاق الكل</button></div>
+      </div>
+      <div id="pendingList" class="pending-list"></div>
+    </section>
+
+    <div class="messages-wrap">
+      <section id="messages" class="messages"><div class="empty">اختر محادثة من القائمة</div></section>
+      <button id="jumpLatest" class="jump-latest" onclick="jumpLatest()">أحدث رسالة ↓</button>
+    </div>
+
+    <footer class="composer">
+      <div id="replyMode" class="reply-mode"><span id="replyModeText"></span><button class="btn ghost small" onclick="cancelPendingAnswer()">إلغاء</button></div>
+      <div class="compose-line">
+        <label class="attach-label" title="إرفاق ملف">ملف +
+          <input id="fileInput" type="file" onchange="fileChanged()" />
+        </label>
+        <textarea id="reply" placeholder="اكتب ردك..." disabled></textarea>
+        <button id="sendButton" class="send" onclick="sendCurrent()" disabled>إرسال</button>
+      </div>
+      <div class="compose-tools">
+        <button class="tool" onclick="draftReply()">اقتراح رد بالـAI</button>
+        <button id="clearFile" class="tool" onclick="clearAttachment()" style="display:none">إلغاء الملف</button>
+        <span id="filePill" class="file-pill"></span>
+        <input id="fileCaption" class="caption" placeholder="تعليق اختياري على الملف" />
+        <span id="composerNote" class="composer-note">Enter للإرسال · Shift+Enter لسطر جديد</span>
+      </div>
+    </footer>
+  </main>
+</div>
+
+<div id="toast" class="toast"></div>
+<div id="issuesModal" class="modal" onclick="modalBackdrop(event)">
+  <div class="modal-card">
+    <div class="modal-head"><h3>مركز مشاكل التشغيل</h3><div class="modal-head-actions"><button id="reviewAllIssuesBtn" class="btn success small" onclick="run(reviewAllIssues)">تمت مراجعة الكل</button><button class="btn ghost small" onclick="closeIssues()">إغلاق</button></div></div>
+    <div id="issuesBody" class="modal-body"></div>
+  </div>
+</div>
+
+<script>
+let selectedPhone=null, selectedConversation=null, conversations=[], activeFilter='all';
+let refreshBusy=false, openVersion=0, sendBusy=false, activeQuestionId=null, lastMessageSignature='';
+let issuesCache={messages:[],webhooks:[],reminders:[]};
+const $=id=>document.getElementById(id);
+const safe=v=>v==null?'':String(v);
+
+function toast(msg){$('toast').textContent=msg;$('toast').style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>$('toast').style.display='none',3600)}
+async function jfetch(url,opts={}){opts.headers={...(opts.headers||{}),'X-Printing-Inbox':'1'};const r=await fetch(url,opts);let d={};try{d=await r.json()}catch{}if(!r.ok)throw new Error(d.detail||d.error||('HTTP '+r.status));return d}
+function run(fn){return Promise.resolve().then(fn).catch(e=>toast(e.message||'تعذر تنفيذ الطلب'))}
+function localTime(value){if(!value)return'';const d=new Date(value);if(Number.isNaN(d.getTime()))return value;return new Intl.DateTimeFormat('ar-JO',{hour:'2-digit',minute:'2-digit'}).format(d)}
+function localDay(value){if(!value)return'';const d=new Date(value);if(Number.isNaN(d.getTime()))return'';return new Intl.DateTimeFormat('ar-JO',{weekday:'short',day:'numeric',month:'short'}).format(d)}
+function phoneDisplay(phone){const p=safe(phone).replace(/\D/g,'');return p.startsWith('962')?'+962 '+p.slice(3,4)+' '+p.slice(4,8)+' '+p.slice(8):p}
+function initials(name,phone){const text=(name||'').trim();if(text)return text.split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();return safe(phone).slice(-2)||'LP'}
+function setFilter(filter){activeFilter=filter;document.querySelectorAll('.filter').forEach(b=>b.classList.toggle('active',b.dataset.filter===filter));renderConversations()}
+function filterMatches(c){if(activeFilter==='unread')return Number(c.unread_count||0)>0;if(activeFilter==='pending')return Number(c.pending_count||0)>0;if(activeFilter==='human')return !c.ai_enabled;return true}
+
+async function loadSummary(){
+  const [s,i]=await Promise.all([jfetch('/admin/api/summary'),jfetch('/admin/api/issues')]);
+  $('statConversations').textContent=s.conversations;$('statUnread').textContent=s.unread;$('statHuman').textContent=s.human_takeovers;$('statPending').textContent=s.pending_questions;
+  issuesCache=i;const n=(i.messages||[]).length+(i.webhooks||[]).length+(i.reminders||[]).length;
+  $('issueButton').style.display=n?'flex':'none';$('issueText').textContent=n?`${n} مشكلة تشغيل تحتاج مراجعة`:'لا توجد مشاكل تشغيل';if($('issuesModal').classList.contains('open'))renderIssues();
+}
+async function loadConversations(){const q=$('search').value.trim();const list=await jfetch('/admin/api/conversations?q='+encodeURIComponent(q));if(q!==$('search').value.trim())return;conversations=list;renderConversations()}
+function renderConversations(){
+  const host=$('conversationList');host.replaceChildren();const filtered=conversations.filter(filterMatches);
+  if(!filtered.length){const e=document.createElement('div');e.className='empty';e.style.height='180px';e.textContent='لا توجد محادثات ضمن هذا الفلتر';host.append(e);return}
+  for(const c of filtered){
+    const div=document.createElement('div');div.className='conversation'+(c.customer_phone===selectedPhone?' active':'');
+    const top=document.createElement('div');top.className='conv-top';const name=document.createElement('div');name.className='conv-name';name.textContent=c.customer_name||phoneDisplay(c.customer_phone);const time=document.createElement('div');time.className='conv-time';time.textContent=localTime(c.last_message_created_at||c.last_message_at||c.updated_at);top.append(name,time);
+    const preview=document.createElement('div');preview.className='conv-preview';preview.textContent=c.last_message||((c.last_message_type||'')!=='text'?'[مرفق]':'');
+    const chips=document.createElement('div');chips.className='chips';const items=[[c.ai_enabled?'AI':'يدوي',c.ai_enabled?'ai':'human'],[c.pending_count?`${c.pending_count} معلّق`:'','pending'],[c.unread_count?`${c.unread_count} جديد`:'','unread']];for(const [label,type] of items){if(!label)continue;const ch=document.createElement('span');ch.className='chip '+type;ch.textContent=label;chips.append(ch)}
+    div.append(top,preview,chips);div.onclick=()=>run(()=>openConversation(c.customer_phone,false));host.append(div)
+  }
+}
+
+function updateHeader(d){
+  selectedConversation=d;const customer=d.customer||{};const display=customer.name||phoneDisplay(d.customer_phone);$('currentCustomer').textContent=display;$('customerPhone').textContent=customer.name?phoneDisplay(d.customer_phone):'';$('avatar').textContent=initials(customer.name,d.customer_phone);
+  const state=$('conversationState');state.textContent=d.ai_enabled?'AI شغال':'تدخل بشري';state.classList.toggle('human',!d.ai_enabled);
+  const btn=$('stateButton');btn.disabled=false;if(d.ai_enabled){btn.textContent='Take Over';btn.className='btn warning'}else{btn.textContent='Resume AI';btn.className='btn success'}$('whatsappButton').disabled=false;
+  $('reply').disabled=false;$('sendButton').disabled=false;$('composerNote').textContent=d.ai_enabled?'إرسال رد يدوي سيوقف AI لهذه المحادثة':'أنت تتحكم بالمحادثة الآن';
+}
+function renderPending(list){
+  const panel=$('pendingPanel'),host=$('pendingList');host.replaceChildren();const open=(list||[]).filter(q=>q.status==='open'||q.status==='answering');
+  $('pendingTitle').textContent=open.length?`طلبات تحتاج قرار · ${open.length}`:'لا توجد طلبات معلقة';panel.classList.toggle('open',open.length>0);$('dismissAllBtn').style.display=open.length>1?'inline-flex':'none';
+  if(activeQuestionId&&!open.some(q=>Number(q.id)===Number(activeQuestionId)))cancelPendingAnswer();
+  for(const q of open){const card=document.createElement('div');card.className='pending-card';const question=document.createElement('div');question.className='pending-q';question.textContent=`#${q.id} — ${q.question||'يحتاج قرار من الإدارة'}`;const source=document.createElement('div');source.className='pending-source';source.textContent=q.customer_message?`رسالة العميل: ${q.customer_message}`:' ';const actions=document.createElement('div');actions.className='pending-actions';const answer=document.createElement('button');answer.className='btn primary small';answer.textContent='رد وحل';answer.onclick=()=>beginPendingAnswer(q);const dismiss=document.createElement('button');dismiss.className='btn danger small';dismiss.textContent='إغلاق بدون إرسال';dismiss.onclick=()=>run(()=>dismissPending(q.id));actions.append(answer,dismiss);card.append(question,source,actions);host.append(card)}
+}
+function messageSignature(messages){return (messages||[]).map(m=>[m.id,m.status,m.content,m.media_id].join(':')).join('|')}
+function renderMessages(messages,forceBottom=false){
+  const box=$('messages');const sig=messageSignature(messages);if(sig===lastMessageSignature&&!forceBottom)return;const nearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<100;const oldHeight=box.scrollHeight,oldTop=box.scrollTop;lastMessageSignature=sig;box.replaceChildren();
+  let lastDay='';for(const m of messages||[]){const day=localDay(m.created_at);if(day&&day!==lastDay){lastDay=day;const d=document.createElement('div');d.className='day';const s=document.createElement('span');s.textContent=day;d.append(s);box.append(d)}
+    const row=document.createElement('div');const outgoing=m.direction!=='incoming';row.className='message-row '+(outgoing?'outgoing':'incoming')+(outgoing&&m.sender_role==='admin'?' admin':'');const bubble=document.createElement('div');bubble.className='message';
+    if(m.content){const body=document.createElement('div');body.className='message-body';body.textContent=m.content;bubble.append(body)}
+    if(m.media){const att=document.createElement('div');att.className='attachment';const a=document.createElement('a');a.href=m.media.download_url;a.target='_blank';a.rel='noopener';a.textContent=m.media.filename||m.media.message_type||'فتح المرفق';att.append(a);const mime=m.media.mime_type||'';if(mime.startsWith('image/')){const img=document.createElement('img');img.src=m.media.download_url;img.alt='مرفق';att.append(img)}else if(mime.startsWith('audio/')){const audio=document.createElement('audio');audio.src=m.media.download_url;audio.controls=true;att.append(audio)}if(m.media.transcript){const tr=document.createElement('div');tr.className='transcript';tr.textContent='النص المستخرج: '+m.media.transcript;att.append(tr)}bubble.append(att)}
+    const meta=document.createElement('div');meta.className='msg-meta';const who=m.sender_role==='admin'?'Admin':m.sender_role==='bot'?'AI':'Customer';const status=document.createElement('span');status.textContent=[who,localTime(m.created_at)].filter(Boolean).join(' · ');meta.append(status);if(m.status&&['failed','unknown','interrupted'].includes(m.status)){const bad=document.createElement('span');bad.className='failed';bad.textContent=m.status;meta.append(bad)}bubble.append(meta);row.append(bubble);box.append(row)}
+  if(forceBottom||nearBottom){box.scrollTop=box.scrollHeight}else{box.scrollTop=oldTop+(box.scrollHeight-oldHeight)}updateJumpButton()
+}
+async function openConversation(phone,background=false){
+  const changed=phone!==selectedPhone;if(changed){selectedPhone=phone;activeQuestionId=null;lastMessageSignature='';$('reply').value='';autoGrow();clearAttachment();cancelPendingAnswer(false)}const version=++openVersion;if(!background)$('app').classList.add('chat-open');const d=await jfetch('/admin/api/conversations/'+encodeURIComponent(phone));if(phone!==selectedPhone||version!==openVersion)return;updateHeader(d);renderPending(d.pending_questions||[]);renderMessages(d.messages||[],changed&&!background);renderConversations()
+}
+function closeMobileChat(){$('app').classList.remove('chat-open')}
+function beginPendingAnswer(q){activeQuestionId=Number(q.id);$('replyMode').classList.add('active');$('replyModeText').textContent=`الرد الحالي سيحل الطلب #${q.id}: ${q.question||''}`;$('sendButton').textContent='إرسال وحل';$('sendButton').classList.add('pending');$('reply').focus()}
+function cancelPendingAnswer(clear=true){activeQuestionId=null;$('replyMode').classList.remove('active');$('sendButton').textContent='إرسال';$('sendButton').classList.remove('pending');if(clear)$('reply').focus()}
+async function dismissPending(id){if(!selectedPhone)return;await post(`/admin/api/conversations/${encodeURIComponent(selectedPhone)}/questions/${id}/dismiss`,{});toast('تم إغلاق الطلب بدون إرسال رسالة');await openConversation(selectedPhone,true);await Promise.all([loadSummary(),loadConversations()])}
+async function dismissAllPending(){if(!selectedPhone)return;if(!confirm('إغلاق كل الطلبات المعلقة لهذه المحادثة بدون إرسال رسائل؟'))return;await post(`/admin/api/conversations/${encodeURIComponent(selectedPhone)}/questions/dismiss-all`,{});toast('تم إغلاق الطلبات المعلقة');await openConversation(selectedPhone,true);await Promise.all([loadSummary(),loadConversations()])}
+
+async function post(path,data){return jfetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data||{})})}
+async function toggleState(){if(!selectedPhone||!selectedConversation)return;const p=selectedPhone;if(selectedConversation.ai_enabled)await post(`/admin/api/conversations/${encodeURIComponent(p)}/takeover`,{admin_name:'Admin Inbox'});else await post(`/admin/api/conversations/${encodeURIComponent(p)}/resume`,{});await openConversation(p,true);await loadConversations()}
+function openWhatsApp(){if(!selectedPhone)return;window.open('https://wa.me/'+selectedPhone,'_blank','noopener')}
+async function draftReply(){if(!selectedPhone||sendBusy)return;const text=$('reply').value.trim();if(!text)return toast('اكتب الفكرة أو التعليمات أولاً');const p=selectedPhone;setBusy(true);try{const d=await post(`/admin/api/conversations/${encodeURIComponent(p)}/draft`,{message:text});if(p===selectedPhone)$('reply').value=d.draft||'';autoGrow();toast('تم تجهيز مسودة، راجعها قبل الإرسال')}finally{setBusy(false)}}
+async function sendCurrent(){if(!selectedPhone||sendBusy)return;if($('fileInput').files.length)return sendFile();const text=$('reply').value.trim();if(!text)return;const p=selectedPhone,qid=activeQuestionId;setBusy(true);try{let d;if(qid){d=await post(`/admin/api/conversations/${encodeURIComponent(p)}/questions/${qid}/answer`,{message:text})}else{d=await post(`/admin/api/conversations/${encodeURIComponent(p)}/reply`,{message:text})}if(!d.ok)throw new Error(d.error||'لم يتم تأكيد الإرسال');if(p===selectedPhone){$('reply').value='';autoGrow();cancelPendingAnswer(false);await openConversation(p,true)}toast(qid?'تم الإرسال وحل الطلب':'تم الإرسال')}finally{setBusy(false);await Promise.all([loadSummary(),loadConversations()])}}
+function setBusy(value){sendBusy=value;$('sendButton').disabled=value||!selectedPhone;$('stateButton').disabled=value||!selectedPhone;$('reply').disabled=value||!selectedPhone}
+function fileChanged(){const input=$('fileInput');if(!input.files.length)return clearAttachment();const f=input.files[0];$('filePill').textContent=f.name;$('filePill').classList.add('show');$('fileCaption').classList.add('show');$('clearFile').style.display='inline-block';$('sendButton').textContent='إرسال الملف'}
+function clearAttachment(){$('fileInput').value='';$('fileCaption').value='';$('filePill').textContent='';$('filePill').classList.remove('show');$('fileCaption').classList.remove('show');$('clearFile').style.display='none';$('sendButton').textContent=activeQuestionId?'إرسال وحل':'إرسال'}
+async function sendFile(){if(!selectedPhone||sendBusy)return;const input=$('fileInput');if(!input.files.length)return;const p=selectedPhone,chosen=input.files[0],form=new FormData();form.append('file',chosen);form.append('caption',$('fileCaption').value);setBusy(true);try{const d=await jfetch(`/admin/api/conversations/${encodeURIComponent(p)}/upload`,{method:'POST',body:form});if(!d.ok)throw new Error(d.error||'لم يتم تأكيد إرسال الملف');clearAttachment();if(p===selectedPhone)await openConversation(p,true);toast('تم إرسال الملف')}finally{setBusy(false);await Promise.all([loadSummary(),loadConversations()])}}
+function autoGrow(){const t=$('reply');t.style.height='42px';const h=Math.min(180,t.scrollHeight);t.style.height=h+'px';t.style.overflowY=t.scrollHeight>180?'auto':'hidden'}
+function jumpLatest(){const box=$('messages');box.scrollTop=box.scrollHeight;updateJumpButton()}
+function updateJumpButton(){const box=$('messages');$('jumpLatest').style.display=(box.scrollHeight-box.scrollTop-box.clientHeight>160)?'block':'none'}
+
+function openIssues(){renderIssues();$('issuesModal').classList.add('open')}
+function closeIssues(){$('issuesModal').classList.remove('open')}
+function modalBackdrop(e){if(e.target===$('issuesModal'))closeIssues()}
+function issueDetails(row){return Object.entries(row).filter(([k,v])=>!['id','status'].includes(k)&&v!==null&&v!==''&&v!==undefined).map(([k,v])=>`${k}: ${v}`).join(' · ')}
+async function reviewIssue(type,id){await post(`/admin/api/issues/${type}/${id}/review`,{});await loadSummary();renderIssues();toast('تمت مراجعة المشكلة ولن تبقى ضمن التنبيهات')}
+async function reviewAllIssues(){const n=(issuesCache.messages||[]).length+(issuesCache.webhooks||[]).length+(issuesCache.reminders||[]).length;if(!n)return closeIssues();if(!confirm(`وضع علامة تمت المراجعة على ${n} مشكلة؟ السجلات الأصلية لن تُحذف.`))return;await post('/admin/api/issues/review-all',{});await loadSummary();renderIssues();toast('تمت مراجعة مشاكل التشغيل الحالية')}
+function renderIssues(){
+  const host=$('issuesBody');host.replaceChildren();
+  const sections=[
+    {title:'رسائل فشلت أو حالتها غير مؤكدة',type:'message',rows:issuesCache.messages||[]},
+    {title:'Webhook jobs فاشلة',type:'webhook',rows:issuesCache.webhooks||[]},
+    {title:'تذكيرات فاشلة',type:'reminder',rows:issuesCache.reminders||[]}
+  ];
+  let total=0;
+  for(const section of sections){
+    const sec=document.createElement('div');sec.className='issue-section';const h=document.createElement('h4');h.textContent=`${section.title} · ${section.rows.length}`;sec.append(h);
+    if(!section.rows.length){const empty=document.createElement('div');empty.className='issue-row';empty.textContent='لا يوجد';sec.append(empty)}
+    for(const row of section.rows){total++;const card=document.createElement('div');card.className='issue-row';const top=document.createElement('div');top.className='issue-top';const title=document.createElement('div');title.className='issue-title';title.textContent=`#${row.id} · ${row.status||'مشكلة تشغيل'}`;top.append(title);card.append(top);const meta=document.createElement('div');meta.className='issue-meta';meta.textContent=issueDetails(row)||'لا توجد تفاصيل إضافية';card.append(meta);const actions=document.createElement('div');actions.className='issue-actions';if(row.phone){const chat=document.createElement('button');chat.className='btn ghost small';chat.textContent='فتح المحادثة';chat.onclick=()=>run(async()=>{closeIssues();await openConversation(row.phone,false)});actions.append(chat)}const done=document.createElement('button');done.className='btn success small';done.textContent='تمت المراجعة';done.onclick=()=>run(()=>reviewIssue(section.type,row.id));actions.append(done);card.append(actions);sec.append(card)}
+    host.append(sec)
+  }
+  $('reviewAllIssuesBtn').disabled=!total;
+}
+
+async function refresh(){if(refreshBusy||document.hidden)return;refreshBusy=true;try{await Promise.all([loadSummary(),loadConversations()]);if(selectedPhone)await openConversation(selectedPhone,true)}catch(e){toast(e.message)}finally{refreshBusy=false}}
+
+document.querySelectorAll('[data-filter]').forEach(el=>el.addEventListener('click',()=>setFilter(el.dataset.filter)));
+$('search').addEventListener('input',()=>run(loadConversations));$('reply').addEventListener('input',autoGrow);$('reply').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();run(sendCurrent)}});$('messages').addEventListener('scroll',updateJumpButton);document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeIssues();if(activeQuestionId)cancelPendingAnswer()}});
+refresh();setInterval(refresh,3500);
+</script>
+</body>
+</html>
