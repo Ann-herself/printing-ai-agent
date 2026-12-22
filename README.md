@@ -1,42 +1,123 @@
 # Printing AI Agent
 
-A conversation-driven sales and customer-service assistant for printing businesses, developed by **Ann Miqdad · TechBots**. It connects WhatsApp Business to an AI-powered sales workflow, with human oversight and persistent business data.
+### Conversational AI for print sales, customer service and operations
 
-This repository is a sanitized source snapshot of a deployed printing-shop implementation. It contains **no production customer conversations, business catalog, private media, database backups or real credentials**. Configure your own business data and accounts before running it.
+**Designed and developed by Ann Miqdad · TechBots**
 
-## Capabilities
+Printing AI Agent is a WhatsApp-first sales automation system built for the printing industry. It combines large language models, voice transcription, document intelligence, a persistent business knowledge base and a human-in-the-loop administration workflow in one deployable application.
 
-| Component | What it does |
+The project originated from a real printing-business implementation. Its objective is to handle repetitive sales conversations, collect the information needed for a print quotation, retrieve approved prices and product knowledge, and connect customers with a human operator when a decision requires one.
+
+> **Repository scope:** This is a sanitized public-source snapshot, not an active customer-facing service. Production credentials, customer conversations, real catalogs, business media and database backups are intentionally excluded.
+
+[Features](#features) · [Technology stack](#technology-stack) · [Architecture](#architecture) · [Deployment](#deployment) · [Tests](#tests) · [Roadmap](#roadmap)
+
+## Features
+
+| Module | Implemented capabilities |
 | --- | --- |
-| WhatsApp integration | Receives Cloud API webhooks and sends customer and administrator messages. |
-| Sales assistant | Maintains conversation context, collects print specifications, consults approved prices and knowledge, and escalates eligible questions. |
-| Management assistant | Accepts natural-language admin instructions for rules, prices, knowledge, replies, existing order status changes and reminders. |
-| Admin inbox | Browse conversations, read messages and media, reply manually, take over from AI, resume automation, and manage pending questions. |
-| Document and image handling | Extracts text from supported PDFs, office documents and spreadsheets; analyzes images using the configured AI provider. |
-| Voice transcription | Supports OpenAI transcription and a local faster-whisper fallback with Arabic/English language handling. |
-| Storage | PostgreSQL for conversations, customers, approvals, media references, orders, jobs and reminders. |
+| Conversational sales | Context-aware WhatsApp replies, printing requirements collection, product and approved-price lookup, and business-rule-based escalation. Tailored to Jordanian Arabic and JOD pricing. |
+| AI management assistant | Authorized administrators can use natural-language WhatsApp commands to manage prices, rules, knowledge, media, replies, customer records, existing order statuses and reminders. |
+| Human-in-the-loop inbox | Search and browse customer conversations, read messages and attachments, draft and send manual replies, take over a chat, resume AI automation, and answer or dismiss pending questions. |
+| Multimodal input | Processes text, images, documents and voice notes. Approved reference files can be reused in customer conversations. Video attachments are handled as files; video understanding is not claimed. |
+| Speech-to-text | OpenAI audio transcription or local faster-whisper, with Arabic/English detection, confidence metadata and fallback behavior. |
+| Document intelligence | Text extraction from PDF, Word, Excel, CSV and supported text formats, with Arabic/English OCR for scanned PDF pages. |
+| Business knowledge | Database-backed approved prices, product information, administrator rules, knowledge items and reference media. Proposed prices are kept separate from approved prices. |
+| Operations | Persistent message and delivery status records, pending questions, existing orders, reminders, admin action logs and operational issue review. |
+| Deployment | Containerized Python application, PostgreSQL storage, HTTPS reverse proxy, health checks, persistent volumes and backup/import utilities. |
 
-The agent is tailored to Arabic-speaking printing businesses (Jordanian Arabic customer conversations and JOD pricing). Sample price suggestions are illustrative and unapproved, not a real shop's price list.
+### How a customer conversation works
+
+1. A customer sends a WhatsApp message, voice note, image or document.
+2. The webhook verifies the Meta signature and persists the event in a database-backed job queue.
+3. A background worker claims the job, deduplicates incoming messages and routes the sender as a customer or authorized administrator.
+4. The media pipeline extracts text or analyzes supported content when needed. The sales assistant receives relevant conversation history, rules, approved prices and knowledge.
+5. The AI service validates the proposed decision and prepares customer-facing wording. A missing eligible business answer may create a pending administrator question instead of an invented quotation.
+6. The system sends the reply through the WhatsApp Cloud API and records delivery information. An operator can take over or resume AI for an individual conversation.
+
+### Human oversight
+
+Administrators can maintain business instructions and reference material without editing source code. Sensitive administrative changes and selected outbound actions use a confirmation workflow; management actions are recorded. Human takeover pauses AI replies for that customer. These mechanisms are safeguards, not a guarantee of perfect model behavior or authorization under every circumstance.
+
+## Technology stack
+
+| Layer | Technologies | Purpose |
+| --- | --- | --- |
+| Language and backend | Python 3.12, FastAPI, Uvicorn, Pydantic | HTTP API, webhook ingestion, validation and admin endpoints |
+| Conversational AI | Anthropic Claude API / SDK; OpenAI Responses API via HTTP | Configurable chat provider, structured AI decisions, image descriptions and customer-facing responses |
+| Speech recognition | OpenAI Audio Transcriptions API, faster-whisper (Whisper small, CPU INT8), FFmpeg | Voice-note transcription, audio conversion and local fallback |
+| Messaging | Meta WhatsApp Business Platform / Cloud API, Graph API, Requests | Inbound webhook processing, customer/admin messaging, media and delivery status |
+| Database | PostgreSQL 17, Psycopg 3 | Persistent relational data, job processing, conversation state and transaction-backed claims |
+| Administration UI | HTML, CSS and vanilla JavaScript | Browser-based inbox, conversation search, replies, AI takeover and operational review |
+| Document processing | pypdf, python-docx, openpyxl, xlrd, Pillow, Poppler, Tesseract OCR (Arabic + English), Antiword | File extraction, scanned PDF recognition, spreadsheet parsing and image preparation |
+| Infrastructure | Docker, Docker Compose, Caddy, Linux | Reproducible build, reverse proxy, HTTPS, health checks and persistent media/database volumes |
+| Development and QA | pytest, HTTPX, Ruff, Git, GitHub | Regression tests, API testing support, static checks and version control |
+
+The project runs as a custom Python application rather than depending on a low-code orchestration platform. PostgreSQL is the active database; the compatibility layer and migration utilities support the transition from a legacy implementation.
 
 ## Architecture
 
-```text
-WhatsApp Business Platform
-           |
-     HTTPS webhook
-           |
-        FastAPI
-           |
-   Durable webhook jobs
-      /        |        \
- AI service   Media      Admin agent / Inbox
-      |        |        /
- Anthropic / OpenAI / local Whisper
-           |
-       PostgreSQL + private media storage
+The current topology uses one application worker with asynchronous background loops and database-backed jobs. LLM calls are provider-selectable, while voice transcription may independently use a local model.
+
+```mermaid
+flowchart TD
+    WA["Customer / Administrator<br/>WhatsApp Business"] <-->|"Cloud API"| META["Meta Graph API"]
+    META -->|"Signed webhook"| API["FastAPI / Uvicorn"]
+    API -->|"Enqueue"| DB[("PostgreSQL 17")]
+    DB -->|"Claim jobs"| JOB["Background workers"]
+    JOB --> ROUTE{"Sender routing"}
+    ROUTE --> SALES["Sales assistant"]
+    ROUTE --> ADMIN["Management assistant"]
+    JOB --> MEDIA["Media processing"]
+    MEDIA --> STT["OpenAI transcription / local Whisper"]
+    MEDIA --> DOC["Document extraction / OCR / vision"]
+    SALES <--> LLM["Anthropic Claude or OpenAI"]
+    ADMIN <--> LLM
+    SALES <--> DB
+    ADMIN <--> DB
+    MEDIA <--> STORE[("Private media storage")]
+    SALES --> DELIVERY["Messaging and delivery"]
+    ADMIN --> DELIVERY
+    DELIVERY --> META
+    UI["Authenticated Admin Inbox"] <--> API
+    DB -->|"Scheduled reminders"| DELIVERY
 ```
 
-**Stack:** Python 3.12, FastAPI, PostgreSQL 17, Anthropic/OpenAI, faster-whisper, FFmpeg, Tesseract, Docker Compose, Caddy.
+### Engineering design
+
+- **Separation of concerns:** Messaging, AI decision logic, media processing, administration and persistence are separate modules.
+- **Durable processing:** Webhook payloads and scheduled reminders are persisted, claimed and tracked, with bounded retry handling and interrupted-work recovery.
+- **Conversation consistency:** Incoming message identifiers and conversation locks help prevent duplicate handling and conflicting responses.
+- **Grounded responses:** Pricing, business knowledge, active rules and approved reference media are retrieved from the database and passed into the AI workflow.
+- **Defense in depth:** HMAC webhook verification, authenticated inbox, administrator phone allowlist, explicit confirmation records, input size limits and checks against common internal-instruction leakage patterns.
+- **Operational resilience:** Local speech-to-text fallback, database health checks, restart policies and private backup tooling. Horizontal scaling and production-grade monitoring require additional engineering.
+
+### Repository structure
+
+| File or directory | Responsibility |
+| --- | --- |
+| `main.py` | FastAPI entry point, webhook lifecycle, routing and background workers |
+| `ai_service.py` | Provider abstraction, prompts, decision validation, response generation and vision |
+| `admin_agent.py` | Natural-language administrator commands and confirmations |
+| `admin_dashboard.py`, `templates/admin_inbox.html` | Authenticated web inbox and conversation controls |
+| `media_service.py` | Media downloads, local storage, extraction and voice transcription |
+| `whatsapp_service.py`, `messaging_service.py` | Graph API integration, media delivery, message persistence and status |
+| `database.py`, `postgres_compat.py` | Database schema, persistence, job claims and compatibility layer |
+| `config.py`, `.env.example` | Runtime configuration and safe credential placeholders |
+| `Dockerfile`, `docker-compose*.yml`, `Caddyfile` | Container and server deployment |
+| `import_master_data.py`, `import_legacy_export.py`, `backup_database.py` | Business data import and database backup |
+| `tests/`, `preflight.py`, `postgres_smoke.py`, `voice_smoke.py` | Regression tests, environment and integration smoke checks |
+
+### API surface
+
+| Endpoint | Function |
+| --- | --- |
+| `GET /`, `GET /health` | Service and database health checks |
+| `GET /webhook`, `POST /webhook` | Meta webhook verification and event ingestion |
+| `GET /admin` | Authenticated inbox UI |
+| `/admin/api/conversations` | Conversation search, details, replies, uploads, drafts and takeover/resume actions |
+| `/admin/api/pending`, `/admin/api/issues` | Pending questions and operational review |
+| `/admin/api/media/{media_id}` | Authenticated access to stored media |
 
 ## Deployment
 
@@ -159,6 +240,16 @@ The offline tests use synthetic inputs and do not require production customer re
 - Use consented outreach and Meta-approved message templates when required. Never send unsolicited bulk campaigns.
 - Use authenticated HTTPS for admin access. Rotate credentials exposed during development or handoff.
 - Instagram Messenger integration, automatic spreadsheet sync, and scheduled business reporting are potential extensions, not verified features of this snapshot.
+
+## Roadmap
+
+Potential next-stage development (not implemented or verified in the current snapshot):
+
+- Unified Messenger and Instagram direct-message channels.
+- Scheduled management reports and live spreadsheet synchronization.
+- More robust low-confidence voice-note clarification and regional language evaluation.
+- Expanded sales analytics, campaign approvals and catalog workflows.
+- Coordinated multi-worker processing, monitoring and deployment automation.
 
 ## Project status and license
 
